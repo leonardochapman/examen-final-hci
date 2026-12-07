@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AlertaAgua | Gestión Transparente de Agua Potable (ODS 6)</title>
+  <meta name="description" content="Reporta fugas y cortes de agua con código de seguimiento, rastreo real de cisternas e IA explicable." />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Barra de estado de red y accesibilidad en exteriores -->
+  <div class="utility-bar" role="region" aria-label="Controles de entorno y conexión">
+    <div class="container utility-bar__inner">
+      <div class="network-status" id="networkStatus" aria-live="polite">
+        <span class="status-dot status-dot--online" id="networkDot"></span>
+        <span id="networkText">Conexión activa · Sincronización en tiempo real</span>
+      </div>
+      <div class="utility-actions">
+        <button type="button" class="btn-chip" id="toggleOfflineBtn" aria-pressed="false">
+          Simular sin señal
+        </button>
+        <button type="button" class="btn-chip" id="toggleContrastBtn" aria-pressed="false">
+          ☀️ Modo Sol Intenso
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Navegación principal -->
+  <header class="site-header">
+    <div class="container header__inner">
+      <a href="#inicio" class="brand" aria-label="AlertaAgua Inicio">
+        <span class="brand__icon" aria-hidden="true">💧</span>
+        <span class="brand__text">
+          <strong>AlertaAgua</strong>
+          <small>ODS 6 · Agua Limpia y Saneamiento</small>
+        </span>
+      </a>
+
+      <nav class="main-nav" aria-label="Navegación principal">
+        <a href="#reportar">Reportar</a>
+        <a href="#seguimiento">Seguimiento</a>
+        <a href="#cisternas">Cisternas</a>
+        <a href="#cuadrillas">Panel Cuadrillas</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="inicio">
+    <!-- Hero -->
+    <section class="hero">
+      <div class="container hero__grid">
+        <div class="hero__content">
+          <span class="badge">Sin llamadas largas · Sin duplicados · IA Transparente</span>
+          <h1>Reporta cortes y fugas de agua con respuestas reales y verificables.</h1>
+          <p class="hero__lead">
+            Recibe un código de seguimiento inmediato, ubica el camión cisterna en tiempo real y conoce
+            <strong>por qué</strong> cambia la hora estimada de reposición. Si el pronóstico falla, corrígelo en un toque.
+          </p>
+          <div class="hero__cta">
+            <a href="#reportar" class="btn btn--primary btn--lg">Reportar incidencia ahora</a>
+            <a href="#seguimiento" class="btn btn--secondary btn--lg">Consultar mi código</a>
+          </div>
+          <div class="hero__metrics" aria-label="Indicadores del servicio">
+            <div class="metric-card">
+              <strong id="metricActive">4</strong>
+              <span>Incidencias activas</span>
+            </div>
+            <div class="metric-card">
+              <strong id="metricCisternas">3</strong>
+              <span>Cisternas en ruta</span>
+            </div>
+            <div class="metric-card">
+              <strong id="metricQueue">0</strong>
+              <span>En cola offline</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tarjeta de vista rápida de IA Explicable -->
+        <aside class="hero__panel" aria-label="Ejemplo de pronóstico explicable">
+          <div class="panel-header">
+            <span class="pill pill--critical">Urgencia Alta · IA Verificable</span>
+            <span class="code-tag">Ticket #AG-1042</span>
+          </div>
+          <h2>Av. Los Próceres cdra. 4</h2>
+          <p class="panel-sub">Reposición estimada: <strong>Hoy, 18:30</strong> (confianza 84%)</p>
+          <div class="xai-box">
+            <h3>¿Cómo se calculó esta hora?</h3>
+            <ul>
+              <li>Foto validada con GPS exacto: fuga activa en tubería matriz de 4".</li>
+              <li>Cuadrilla #02 asignada en sitio desde las 15:10.</li>
+              <li><strong>Cambio de horario (+90 min):</strong> se detectó válvula secundaria oxidada al abrir zanja.</li>
+            </ul>
+          </div>
+          <a href="#seguimiento" class="btn btn--outline btn--full" data-quick-code="AG-1042">
+            Ver seguimiento completo o corregir
+          </a>
+        </aside>
+      </div>
+    </section>
+
+    <!-- Sección 1: Reporte Rápido con Antiduplicados, GPS, Foto, Offline e IA Explicable -->
+    <section id="reportar" class="section section--alt">
+      <div class="container">
+        <div class="section-head">
+          <h2>1. Reportar fuga o corte de agua</h2>
+          <p>Diseñado para usarse con una mano en la vía pública. Funciona incluso si pierdes señal móvil.</p>
+        </div>
+
+        <div class="split-layout">
+          <form id="reportForm" class="card form-card" novalidate>
+            <div class="form-group">
+              <label for="incidentType">Tipo de incidencia *</label>
+              <select id="incidentType" required>
+                <option value="fuga_matriz">Fuga fuerte en pista / tubería rota</option>
+                <option value="corte_imprevisto">Corte imprevisto de agua potable</option>
+                <option value="fuga_medidor">Fuga en medidor o vereda</option>
+                <option value="baja_presion">Baja presión prolongada</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="locationInput">Dirección o referencia exacta *</label>
+              <div class="input-action-row">
+                <input
+                  type="text"
+                  id="locationInput"
+                  placeholder="Ej. Jr. Las Camelias 240, esquina parque"
+                  required
+                />
+                <button type="button" class="btn btn--secondary" id="gpsBtn">
+                  📍 Usar GPS
+                </button>
+              </div>
+              <small class="field-hint" id="gpsHint">
+                La ubicación exacta evita que las cuadrillas pierdan tiempo buscando la fuga.
+              </small>
+            </div>
+
+            <!-- Alerta antiduplicados dinámica -->
+            <div id="duplicateAlert" class="alert-box alert-box--warning hidden" role="alert">
+              <div>
+                <strong>¡Ya existe un reporte activo en esta zona!</strong>
+                <p id="duplicateText"></p>
+              </div>
+              <button type="button" class="btn btn--sm btn--secondary" id="joinDuplicateBtn">
+                Unirme al seguimiento
+              </button>
+            </div>
+
+            <div class="form-group">
+              <label for="photoInput">Foto de la incidencia (recomendado para priorizar)</label>
+              <input type="file" id="photoInput" accept="image/*" capture="environment" />
+              <div class="photo-sim-bar">
+                <span>¿Sin foto ahora? Prueba con una captura simulada:</span>
+                <button type="button" class="btn-link" data-sim-photo="fuga_grave">Tubería rota</button>
+                <button type="button" class="btn-link" data-sim-photo="vereda">Agua en vereda</button>
+              </div>
+              <div id="aiPhotoPreview" class="xai-preview hidden" aria-live="polite"></div>
+            </div>
+
+            <div class="form-group">
+              <label for="descriptionInput">Detalle adicional (opcional)</label>
+              <textarea
+                id="descriptionInput"
+                rows="2"
+                placeholder="Ej. El agua corre hace 2 horas y afecta 3 cuadras."
+              ></textarea>
+            </div>
+
+            <button type="submit" class="btn btn--primary btn--lg btn--full">
+              Enviar reporte y generar código
+            </button>
+          </form>
+
+          <!-- Resultado inmediato del reporte / Cola Offline -->
+          <div class="card result-card">
+            <div id="reportFeedback">
+              <h3>¿Qué pasa al enviar tu reporte?</h3>
+              <ol class="steps-list">
+                <li><strong>Validación antiduplicados:</strong> si un vecino ya reportó la misma esquina, te vinculamos al ticket oficial.</li>
+                <li><strong>Priorización con IA explicable:</strong> analizamos la foto y te mostramos las razones exactas del nivel de urgencia.</li>
+                <li><strong>Código inmediato:</strong> recibes un código claro (ej. <code>AG-1045</code>) para consultar sin volver a llamar.</li>
+                <li><strong>Respaldo sin señal:</strong> si estás offline, se guarda en tu teléfono y se envía automáticamente al volver la red.</li>
+              </ol>
+            </div>
+
+            <div id="offlineQueuePanel" class="queue-box hidden">
+              <div class="queue-box__head">
+                <strong>Reportes pendientes en este dispositivo</strong>
+                <button type="button" class="btn btn--sm btn--primary" id="syncNowBtn">
+                  Sincronizar ahora
+                </button>
+              </div>
+              <ul id="offlineQueueList"></ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Sección 2: Seguimiento Transparente y Corrección Ciudadana -->
+    <section id="seguimiento" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>2. Seguimiento por código e IA Explicable</h2>
+          <p>Consulta el estado real, entiende por qué cambió la hora estimada y corrige si el servicio aún no regresa.</p>
+        </div>
+
+        <div class="card lookup-card">
+          <form id="lookupForm" class="lookup-form">
+            <label for="trackingCodeInput" class="sr-only">Código de seguimiento</label>
+            <input
+              type="text"
+              id="trackingCodeInput"
+              placeholder="Ingresa tu código (ej. AG-1042 o AG-1039)"
+              value="AG-1042"
+              required
+            />
+            <button type="submit" class="btn btn--primary">Consultar estado</button>
+          </form>
+
+          <div class="quick-codes">
+            <span>Códigos de prueba:</span>
+            <button type="button" class="btn-chip" data-quick-code="AG-1042">AG-1042 (Con retraso explicado)</button>
+            <button type="button" class="btn-chip" data-quick-code="AG-1039">AG-1039 (En validación)</button>
+            <button type="button" class="btn-chip" data-quick-code="AG-1035">AG-1035 (Resuelto)</button>
+          </div>
+
+          <div id="trackingResult" class="tracking-result" aria-live="polite"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Sección 3: Rastreador de Camiones Cisterna con Alertas de Cambio de Ruta -->
+    <section id="cisternas" class="section section--alt">
+      <div class="container">
+        <div class="section-head">
+          <h2>3. Ubicación de camiones cisterna y cambios de ruta</h2>
+          <p>Evita esperas en vano: te avisamos al instante si una unidad cambia de recorrido o horario.</p>
+        </div>
+
+        <div class="filter-bar">
+          <label for="cisternaZoneFilter">Filtrar por sector:</label>
+          <select id="cisternaZoneFilter">
+            <option value="todos">Todos los sectores</option>
+            <option value="Norte">Sector Norte</option>
+            <option value="Centro">Sector Centro</option>
+            <option value="Sur">Sector Sur</option>
+          </select>
+        </div>
+
+        <div id="cisternasGrid" class="cards-grid" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <!-- Sección 4: Panel de Cuadrillas y Operadores -->
+    <section id="cuadrillas" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>4. Panel operativo para cuadrillas y técnicos</h2>
+          <p>Filtra incidencias por prioridad real, valida fotos con GPS y descarta falsas alarmas para ahorrar horas en campo.</p>
+        </div>
+
+        <div class="card ops-card">
+          <div class="ops-controls">
+            <div class="ops-filter-group">
+              <label for="opsPriorityFilter">Urgencia</label>
+              <select id="opsPriorityFilter">
+                <option value="todas">Todas</option>
+                <option value="Crítica">Crítica</option>
+                <option value="Alta">Alta</option>
+                <option value="Media">Media</option>
+                <option value="Baja">Baja</option>
+              </select>
+            </div>
+            <div class="ops-filter-group">
+              <label for="opsStatusFilter">Estado</label>
+              <select id="opsStatusFilter">
+                <option value="todos">Todos</option>
+                <option value="Reportado">Reportado</option>
+                <option value="Cuadrilla en camino">Cuadrilla en camino</option>
+                <option value="En reparación">En reparación</option>
+                <option value="Resuelto">Resuelto</option>
+                <option value="Falsa alarma">Falsa alarma</option>
+              </select>
+            </div>
+            <div class="ops-filter-group ops-filter-group--grow">
+              <label for="opsSearchInput">Buscar calle o código</label>
+              <input type="search" id="opsSearchInput" placeholder="Ej. Próceres, AG-1042..." />
+            </div>
+          </div>
+
+          <div class="table-responsive">
+            <table class="ops-table">
+              <thead>
+                <tr>
+                  <th>Código y ubicación</th>
+                  <th>Urgencia IA + GPS</th>
+                  <th>Estado y ETA</th>
+                  <th>Reportes / Vecinos</th>
+                  <th>Acción rápida técnico</th>
+                </tr>
+              </thead>
+              <tbody id="opsTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer__inner">
+      <p><strong>AlertaAgua</strong> · Caso de estudio ODS 6: Agua limpia y saneamiento.</p>
+      <p>Diseñado para accesibilidad en exteriores, transparencia algorítmica y operación en campo.</p>
+    </div>
+  </footer>
+
+  <!-- Navegación fija inferior en móvil para uso con una mano -->
+  <nav class="mobile-thumb-nav" aria-label="Acceso rápido con una mano">
+    <a href="#reportar"><span>➕</span>Reportar</a>
+    <a href="#seguimiento"><span>🔎</span>Código</a>
+    <a href="#cisternas"><span>🚛</span>Cisternas</a>
+    <a href="#cuadrillas"><span>🛠️</span>Técnicos</a>
+  </nav>
+
+  <!-- Toast de notificaciones -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="script.js"></script>
+</body>
+</html>
